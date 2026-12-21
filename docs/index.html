@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptfoo + Ollama: A Step-by-Step Guide</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d212a; --line:#2a2f3a;
+    --text:#e6e8ee; --muted:#9aa3b2; --accent:#ff7a59; --accent2:#6ea8fe;
+    --ok:#4ade80; --warn:#fbbf24; --code:#0b0d11;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--bg:#fafafa;--panel:#fff;--panel2:#f3f4f6;--line:#e3e5ea;--text:#1b1f27;--muted:#5b6473;--code:#f5f6f8;--accent:#e2552f;--accent2:#2563eb}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:20px}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1280px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 20px;border-right:1px solid var(--line)}
+  nav .brand{font-weight:700;font-size:18px;margin-bottom:4px}
+  nav .brand span{color:var(--accent)}
+  nav small{color:var(--muted)}
+  nav ol{list-style:none;padding:0;margin:20px 0 0;counter-reset:n}
+  nav li{counter-increment:n}
+  nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:14.5px}
+  nav a:hover{background:var(--panel2);color:var(--text)}
+  nav a::before{content:counter(n) ". ";opacity:.6}
+  main{padding:48px clamp(20px,5vw,64px) 96px;min-width:0}
+  h1{font-size:clamp(30px,4vw,44px);line-height:1.15;margin:0 0 12px}
+  h1 span{color:var(--accent)}
+  .lead{font-size:18px;color:var(--muted);max-width:760px}
+  section{margin-top:64px}
+  h2{font-size:28px;margin:0 0 6px;padding-top:8px}
+  h2 .num{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;border-radius:50%;background:var(--accent);color:#fff;font-size:16px;vertical-align:middle}
+  h3{font-size:19px;margin:32px 0 8px}
+  p{margin:10px 0}
+  a{color:var(--accent2)}
+  code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em;background:var(--panel2);padding:2px 6px;border-radius:5px}
+  pre{position:relative;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow:auto;font-size:14px;line-height:1.55;margin:14px 0}
+  pre code{background:none;padding:0;font-size:inherit}
+  .copy{position:absolute;top:8px;right:8px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:6px;font-size:12px;padding:3px 9px;cursor:pointer}
+  .copy:hover{color:var(--text)}
+  .lang{position:absolute;top:8px;right:70px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .k{color:#7dd3fc}.s{color:#a7f3d0}.c{color:#7c8596;font-style:italic}.p{color:#fda4af}
+  figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  figure img{display:block;width:100%;height:auto;cursor:zoom-in;background:#000}
+  figcaption{padding:10px 16px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+  figcaption b{color:var(--text)}
+  .callout{border-left:4px solid var(--accent2);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;margin:18px 0}
+  .callout.warn{border-color:var(--warn)}
+  .callout.ok{border-color:var(--ok)}
+  .callout strong:first-child{display:block;margin-bottom:2px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h4{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:600}
+  .pill.g{background:rgba(74,222,128,.15);color:var(--ok)}
+  .pill.y{background:rgba(251,191,36,.15);color:var(--warn)}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+  .flow div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14.5px}
+  .flow i{color:var(--muted);font-style:normal}
+  .tree{white-space:pre;font-family:ui-monospace,Consolas,monospace}
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;z-index:99;cursor:zoom-out;padding:24px}
+  #lb.on{display:grid}
+  #lb img{max-width:100%;max-height:100%;border-radius:8px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">prompt<span>foo</span> + Ollama</div>
+  <small>Step-by-step guide</small>
+  <ol>
+    <li><a href="#what">What is Promptfoo?</a></li>
+    <li><a href="#concepts">Core concepts</a></li>
+    <li><a href="#prereq">Prerequisites</a></li>
+    <li><a href="#init">Step 1 · Initialize</a></li>
+    <li><a href="#config">Step 2 · Configure</a></li>
+    <li><a href="#eval">Step 3 · Run the eval</a></li>
+    <li><a href="#view">Step 4 · Open the viewer</a></li>
+    <li><a href="#table">Step 5 · Read the results</a></li>
+    <li><a href="#charts">Step 6 · Charts</a></li>
+    <li><a href="#findings">What this demo showed</a></li>
+    <li><a href="#next">Going further</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#structure">Project structure</a></li>
+    <li><a href="#cheat">Cheat sheet</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <h1>Evaluating LLM prompts with <span>Promptfoo</span> and Ollama</h1>
+  <p class="lead">A hands-on, screenshot-driven walkthrough: what Promptfoo is, and how to compare two prompts across two local models (Llama 3.1 and Qwen 2.5) with no API key and no cloud cost.</p>
+</header>
+
+<!-- ========== WHAT ========== -->
+<section id="what">
+  <h2><span class="num">1</span>What is Promptfoo?</h2>
+  <p><strong>Promptfoo</strong> is an open-source CLI and library for <em>testing and evaluating LLM applications</em>. Instead of tweaking a prompt, eyeballing one answer and hoping for the best, you define a set of test cases and automatically run them against one or more prompts and models. The results come back as a side-by-side matrix with pass/fail scores.</p>
+  <p>Think of it as <em>unit tests for prompts</em>: declarative, repeatable, and runnable in CI.</p>
+
+  <div class="cards">
+    <div class="card"><h4>Compare prompts</h4><p>Run several prompt wordings over the same inputs and see which one performs best.</p></div>
+    <div class="card"><h4>Compare models</h4><p>Swap OpenAI, Anthropic, Google, Ollama, and many others side by side with one config.</p></div>
+    <div class="card"><h4>Automatic grading</h4><p>Deterministic assertions (contains, regex, JS) and model-graded rubrics (LLM-as-judge).</p></div>
+    <div class="card"><h4>Red teaming</h4><p>Scan an app for jailbreaks, prompt injection, PII leaks, and other vulnerabilities.</p></div>
+    <div class="card"><h4>Runs locally</h4><p>Config is a YAML file; results are stored on your machine. Works fully offline with Ollama.</p></div>
+    <div class="card"><h4>CI-friendly</h4><p>Exit codes, JSON/CSV/HTML exports, and a GitHub Action make regressions easy to catch.</p></div>
+  </div>
+
+  <h3>The evaluation loop</h3>
+  <div class="flow">
+    <div>Prompts</div><i>×</i><div>Providers (models)</div><i>×</i><div>Test cases</div><i>→</i><div>Run</div><i>→</i><div>Assertions score each output</div><i>→</i><div>Matrix + charts</div>
+  </div>
+  <p>In this demo that is <strong>2 prompts × 2 models × 3 tests = 12 test cases</strong>, which is exactly what the CLI reports later.</p>
+</section>
+
+<!-- ========== CONCEPTS ========== -->
+<section id="concepts">
+  <h2><span class="num">2</span>Core concepts</h2>
+  <table>
+    <tr><th>Concept</th><th>What it is</th><th>In this demo</th></tr>
+    <tr><td><strong>Prompt</strong></td><td>The text template sent to the model. <code>{{variables}}</code> are filled from each test.</td><td>"Write a tweet about {{topic}}" and a "concise, funny" variant</td></tr>
+    <tr><td><strong>Provider</strong></td><td>The model/API that answers the prompt.</td><td><code>ollama:chat:llama3.1:8b</code>, <code>ollama:chat:qwen2.5:7b</code></td></tr>
+    <tr><td><strong>Test</strong></td><td>A set of variable values, plus optional assertions.</td><td>topics: coffee, pizza night, monday mornings</td></tr>
+    <tr><td><strong>Assertion</strong></td><td>A check applied to the output. Produces pass/fail and a score.</td><td><code>icontains</code>, <code>javascript</code>, <code>llm-rubric</code></td></tr>
+    <tr><td><strong>Eval</strong></td><td>One run of the whole matrix; stored with an ID and viewable later.</td><td><code>eval-ITT-2026-12-21T11:37:31</code></td></tr>
+  </table>
+</section>
+
+<!-- ========== PREREQ ========== -->
+<section id="prereq">
+  <h2><span class="num">3</span>Prerequisites</h2>
+  <h3>a) Node.js</h3>
+  <p>Promptfoo needs Node.js 18 or newer. Check with:</p>
+  <pre><code>node --version</code></pre>
+
+  <h3>b) Install Promptfoo</h3>
+  <pre><code><span class="c"># global install (used in this guide)</span>
+npm install -g promptfoo
+
+<span class="c"># or run without installing</span>
+npx promptfoo@latest --version</code></pre>
+
+  <h3>c) Install Ollama and pull the models</h3>
+  <p><a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> runs open-weight models locally. After installing it, pull the two models used in this demo:</p>
+  <pre><code>ollama pull llama3.1:8b
+ollama pull qwen2.5:7b
+
+<span class="c"># confirm they're available</span>
+ollama list</code></pre>
+  <p>Ollama serves an HTTP API on <code>http://localhost:11434</code>. On Windows it starts with the tray app; otherwise run <code>ollama serve</code>.</p>
+
+  <div class="callout warn"><strong>Hardware note</strong>
+    8B-parameter models want roughly 8 GB of RAM/VRAM. On a CPU-only laptop each response can take close to a minute (see the latency numbers in <a href="#table">Step 5</a>). That is normal; it's the price of running locally.
+  </div>
+</section>
+
+<!-- ========== INIT ========== -->
+<section id="init">
+  <h2><span class="num">4</span>Step 1 · Initialize a project</h2>
+  <p>Create a folder, open a terminal in it (here, the VS Code integrated terminal in <code>D:\promptf00</code>) and run:</p>
+  <pre><code>promptfoo init</code></pre>
+
+  <figure>
+    <img src="images/01-promptfoo-init.png" alt="promptfoo init interactive menu">
+    <figcaption><b>Figure 1 · <code>promptfoo init</code>.</b> The wizard asks what you want to do: <em>Not sure yet</em> (basic prompt comparison), <em>Compare prompts and models</em>, <em>Improve RAG performance</em>, <em>Improve agent / chain-of-thought performance</em>, or <em>Run a red team evaluation</em>.</figcaption>
+  </figure>
+
+  <p>Use the arrow keys and Enter. For this demo, the default <strong>"Not sure yet"</strong> (a basic prompt comparison) is the right starting point. The wizard then lets you pick providers and writes two files:</p>
+  <ul>
+    <li><code>promptfooconfig.yaml</code>: the evaluation definition</li>
+    <li><code>README.md</code>: quick-start notes</li>
+  </ul>
+  <div class="callout"><strong>Heads-up</strong>The generated README mentions <code>OPENAI_API_KEY</code>. You do <em>not</em> need one here because we edit the config to use Ollama, which is local.</div>
+</section>
+
+<!-- ========== CONFIG ========== -->
+<section id="config">
+  <h2><span class="num">5</span>Step 2 · Configure the eval for Ollama</h2>
+  <p>Open <code>promptfooconfig.yaml</code>. This is the exact file used in the demo:</p>
+
+<pre><code><span class="c"># yaml-language-server: $schema=https://promptfoo.dev/config-schema.json</span>
+
+<span class="k">description</span>: <span class="s">"My eval"</span>
+
+<span class="k">prompts</span>:
+  - <span class="s">"Write a tweet about {{topic}}"</span>
+  - <span class="s">"Write a concise, funny tweet about {{topic}}"</span>
+
+<span class="k">providers</span>:
+  - <span class="k">id</span>: <span class="s">"ollama:chat:llama3.1:8b"</span>
+    <span class="k">config</span>:
+      <span class="k">temperature</span>: 0.7
+      <span class="c"># base_url: "http://localhost:11434"  # optional, this is the default</span>
+  - <span class="k">id</span>: <span class="s">"ollama:chat:qwen2.5:7b"</span>
+    <span class="k">config</span>:
+      <span class="k">temperature</span>: 0.7
+
+<span class="k">tests</span>:
+  - <span class="k">vars</span>:
+      <span class="k">topic</span>: coffee
+
+  - <span class="k">vars</span>:
+      <span class="k">topic</span>: pizza night
+    <span class="k">assert</span>:
+      - <span class="k">type</span>: icontains          <span class="c"># output must contain "pizza"</span>
+        <span class="k">value</span>: pizza
+      - <span class="k">type</span>: javascript         <span class="c"># prefer shorter outputs</span>
+        <span class="k">value</span>: 1 / (output.length + 1)
+
+  - <span class="k">vars</span>:
+      <span class="k">topic</span>: monday mornings
+    <span class="k">assert</span>:
+      - <span class="k">type</span>: llm-rubric        <span class="c"># model-graded check</span>
+        <span class="k">value</span>: ensure that the output is funny
+        <span class="k">provider</span>: <span class="s">"ollama:chat:llama3.1:8b"</span></code></pre>
+
+  <h3>Section by section</h3>
+  <table>
+    <tr><th>Key</th><th>Explanation</th></tr>
+    <tr><td><code>prompts</code></td><td>Two prompt variants. <code>{{topic}}</code> is a Nunjucks variable filled from each test's <code>vars</code>. Comparing the plain prompt to the "concise, funny" prompt is the experiment.</td></tr>
+    <tr><td><code>providers</code></td><td>Format is <code>ollama:&lt;type&gt;:&lt;model&gt;</code>. <code>chat</code> uses Ollama's chat endpoint (use <code>completion</code> for raw completion). <code>config</code> passes model options such as <code>temperature</code>. <code>base_url</code> only needs setting if Ollama is not on <code>localhost:11434</code>.</td></tr>
+    <tr><td><code>tests</code></td><td>Three inputs. <em>coffee</em> has no assertions, so it passes if the model responds without error. The other two add checks.</td></tr>
+    <tr><td><code>icontains</code></td><td>Case-insensitive substring check: the tweet must mention "pizza".</td></tr>
+    <tr><td><code>javascript</code></td><td>Runs a JS expression on <code>output</code>. Returning a number gives a <em>score</em>; here shorter output scores higher (<code>1/(length+1)</code>).</td></tr>
+    <tr><td><code>llm-rubric</code></td><td>LLM-as-judge. A model reads the output and decides whether it meets the rubric ("is funny"). The <code>provider</code> override makes the judge a local Llama, so no cloud key is needed. This is also why the viewer shows <em>Grading Tokens</em>.</td></tr>
+  </table>
+
+  <div class="callout warn"><strong>Judge quality</strong>An 8B model grading its own jokes is a convenient demo, not a rigorous benchmark. For serious evals, use a stronger, separate judge model.</div>
+</section>
+
+<!-- ========== EVAL ========== -->
+<section id="eval">
+  <h2><span class="num">6</span>Step 3 · Run the evaluation</h2>
+  <pre><code>promptfoo eval</code></pre>
+
+  <figure>
+    <img src="images/02-promptfoo-eval.png" alt="promptfoo eval running with progress bar">
+    <figcaption><b>Figure 2 · <code>promptfoo eval</code> in progress.</b> "Running 12 test cases (up to 4 at a time)", with a progress bar (8% · 1/12) and the current provider (<code>ollama:chat:llama3.1:8b</code>).</figcaption>
+  </figure>
+
+  <p>What the output tells you:</p>
+  <ul>
+    <li><strong>Starting evaluation eval-…</strong>: every run gets a unique, timestamped ID.</li>
+    <li><strong>Running 12 test cases (up to 4 at a time)</strong>: 2 prompts × 2 providers × 3 tests, with default concurrency 4.</li>
+    <li><strong>Creating cache folder …\.promptfoo\cache</strong>: responses are cached, so re-running an unchanged config is nearly instant. Use <code>--no-cache</code> to force fresh calls.</li>
+    <li><strong>Progress bar</strong>: shows completed / total and which provider is currently being called.</li>
+  </ul>
+  <div class="callout"><strong>Tip: concurrency on local hardware</strong>Ollama usually processes requests one at a time per model. If your machine struggles, run with <code>promptfoo eval -j 1</code> (max concurrency 1) to avoid timeouts.</div>
+  <p>When finished, the CLI prints a summary table and the results are saved to a local database for the viewer.</p>
+</section>
+
+<!-- ========== VIEW ========== -->
+<section id="view">
+  <h2><span class="num">7</span>Step 4 · Open the web viewer</h2>
+  <pre><code>promptfoo view</code></pre>
+
+  <figure>
+    <img src="images/03-promptfoo-view.png" alt="promptfoo view starting server on port 15500">
+    <figcaption><b>Figure 3 · <code>promptfoo view</code>.</b> A local server starts at <code>http://localhost:15500</code> and "monitors for new evals". Answer <code>y</code> to open it in your browser.</figcaption>
+  </figure>
+  <p>The viewer is served from your machine; nothing is uploaded. Because it monitors for new evals, you can keep it open and re-run <code>promptfoo eval</code> in another terminal to see results appear live. Add <code>-y</code> to skip the "open in browser?" prompt.</p>
+</section>
+
+<!-- ========== TABLE ========== -->
+<section id="table">
+  <h2><span class="num">8</span>Step 5 · Read the results table</h2>
+
+  <figure>
+    <img src="images/04-results-table.png" alt="promptfoo results matrix in the browser">
+    <figcaption><b>Figure 4 · The results matrix.</b> Rows are test variables; columns are prompt × provider combinations.</figcaption>
+  </figure>
+
+  <h3>The header</h3>
+  <p>The top strip shows the eval's metadata: <strong>date</strong> (Dec 21, 2026), <strong>duration</strong> (3m 47s), <strong>providers</strong> (2), <strong>tests</strong> (3) and the <strong>eval ID</strong>. The <em>Eval actions</em> menu lets you share, download, or edit the config. The tabs <em>All · Failures · Passes · Errors · Different · Highlights · User-rated</em> filter rows. <strong>Failures</strong> is usually the first place to look.</p>
+
+  <h3>The column headers</h3>
+  <p>Each column is one prompt × provider pair and carries its own summary:</p>
+  <table>
+    <tr><th>Column</th><th>Pass rate</th><th>Total tokens</th><th>Avg latency</th></tr>
+    <tr><td>Prompt 1 · llama3.1:8b</td><td><span class="pill y">66.67%</span> (2/3)</td><td>412</td><td>51.0 s</td></tr>
+    <tr><td>Prompt 2 · llama3.1:8b</td><td><span class="pill g">100%</span> (3/3)</td><td>421</td><td>52.9 s</td></tr>
+    <tr><td>Prompt 1 · qwen2.5:7b</td><td><span class="pill y">66.67%</span> (2/3)</td><td>535</td><td>1m 12s</td></tr>
+  </table>
+  <p>The fourth column (Prompt 2 · qwen2.5:7b) sits off-screen in this capture, but Figure 5 shows it at 100%.</p>
+  <p>Other stats per column: <strong>Requests</strong>, <strong>Asserts passed</strong>, <strong>Provider / Grading tokens</strong> (grading tokens are what the LLM-judge consumed), <strong>Avg tokens</strong>, and <strong>Tokens/Sec</strong>.</p>
+
+  <h3>The cells</h3>
+  <p>Each cell shows a green <span class="pill g">PASS</span> or red <strong>FAIL</strong> badge and the model's raw output. The icons at the top right let you:</p>
+  <ul>
+    <li>👍 / 👎 rate the output manually (feeds the <em>User-rated</em> filter)</li>
+    <li><code>#</code> view/see the score and metadata</li>
+    <li>✏️ edit the output or add a comment</li>
+    <li>🔍 open a detail view with the full prompt, response, and per-assertion results</li>
+  </ul>
+
+  <div class="callout ok"><strong>A useful observation</strong>
+    The <code>coffee</code> row shows the qualitative difference between models. Llama's tweets are clean one-liners ("Coffee: because adulting is hard, but at least the caffeine is here to help"), while Qwen's reply to the plain prompt starts with stray text (<code>}s</code>, "Sure! Here's a tweet about coffee:") before the actual tweet. Assertions can't always catch this kind of preamble, which is why reading the raw outputs matters alongside the scores.
+  </div>
+
+  <h3>Handy controls</h3>
+  <ul>
+    <li><strong>Search</strong> and <strong>Filters</strong>: find outputs by text or metric.</li>
+    <li><strong>Columns</strong>: show/hide variables and prompts.</li>
+    <li><strong>Table Settings</strong>: truncate long outputs, toggle markdown rendering, etc.</li>
+    <li><strong>Show Charts</strong>: opens the summary charts (next step).</li>
+  </ul>
+</section>
+
+<!-- ========== CHARTS ========== -->
+<section id="charts">
+  <h2><span class="num">9</span>Step 6 · Use the charts</h2>
+  <p>Click <strong>Show Charts</strong> (it becomes <em>Hide Charts</em>) to get three at-a-glance visualizations.</p>
+
+  <figure>
+    <img src="images/05-results-charts.png" alt="promptfoo charts: pass rate, score histogram, prompt scatter">
+    <figcaption><b>Figure 5 · Summary charts.</b> Colors map to columns in order: salmon = Prompt 1/Llama, blue = Prompt 2/Llama, green = Prompt 1/Qwen, purple = Prompt 2/Qwen.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>Chart</th><th>How to read it</th></tr>
+    <tr><td><strong>Pass Rate (%)</strong> (left)</td><td>One bar per column. Salmon ≈ 67, blue = 100, green ≈ 67, purple = 100. The "concise, funny" prompt wins for both models.</td></tr>
+    <tr><td><strong>Score histogram</strong> (middle)</td><td>Distribution of individual scores (0 to 1) per column. Bars at <code>0</code> are failing assertions, <code>0.5</code> partial scores, and <code>1</code> perfect scores. Salmon and green each have a bar at 0; blue and purple have none.</td></tr>
+    <tr><td><strong>Prompt 1 vs Prompt 2 scatter</strong> (right)</td><td>Each dot is a test, plotted by its score under Prompt 1 (x) and Prompt 2 (y). Dots <em>above</em> the dashed diagonal mean Prompt 2 did better; below, worse. The green dot at the top-left (Prompt 1 = 0%, Prompt 2 = 100%) is a test Prompt 2 fixed.</td></tr>
+  </table>
+</section>
+
+<!-- ========== FINDINGS ========== -->
+<section id="findings">
+  <h2><span class="num">10</span>What this demo showed</h2>
+  <ul>
+    <li><strong>Prompt 2 beat Prompt 1</strong> on both models: 100% vs ~67%. Adding "concise, funny" made the outputs both shorter and funnier, which helped the length-based JavaScript assertion and the humor rubric.</li>
+    <li><strong>The models were comparable on pass rate</strong>, but different in style and speed: Qwen was slower (1m 12s avg latency vs ~51 s) and used more tokens (535 vs 412 on Prompt 1).</li>
+    <li><strong>Everything ran locally</strong> for 3m 47s with no API spend.</li>
+  </ul>
+  <div class="callout warn"><strong>Interpret with care</strong>Three test cases and a small judge model is a tiny sample. A single 33-point swing equals one test. Add more topics and assertions, and use <code>--repeat 3</code> to smooth out sampling randomness before drawing conclusions.</div>
+</section>
+
+<!-- ========== NEXT ========== -->
+<section id="next">
+  <h2><span class="num">11</span>Going further</h2>
+
+  <h3>More assertions</h3>
+<pre><code><span class="k">assert</span>:
+  - <span class="k">type</span>: not-contains
+    <span class="k">value</span>: <span class="s">"Sure!"</span>            <span class="c"># catch chatty preambles</span>
+  - <span class="k">type</span>: regex
+    <span class="k">value</span>: <span class="s">"#\w+"</span>               <span class="c"># must include a hashtag</span>
+  - <span class="k">type</span>: javascript
+    <span class="k">value</span>: output.length &lt;= 280    <span class="c"># fits in a tweet</span>
+  - <span class="k">type</span>: similar
+    <span class="k">value</span>: <span class="s">"A witty tweet about coffee"</span>
+    <span class="k">threshold</span>: 0.7</code></pre>
+
+  <h3>Shared defaults with <code>defaultTest</code></h3>
+<pre><code><span class="k">defaultTest</span>:
+  <span class="k">assert</span>:
+    - <span class="k">type</span>: javascript
+      <span class="k">value</span>: output.length &lt;= 280      <span class="c"># applied to every test</span></code></pre>
+
+  <h3>Load tests from a file</h3>
+<pre><code><span class="k">tests</span>: file://tests.csv     <span class="c"># one column per variable</span></code></pre>
+
+  <h3>Export and CI</h3>
+<pre><code>promptfoo eval -o results.json        <span class="c"># also .csv, .html, .yaml</span>
+promptfoo eval --no-cache             <span class="c"># bypass cached responses</span>
+promptfoo eval --repeat 3             <span class="c"># repeat each test 3 times</span>
+promptfoo eval -c other-config.yaml   <span class="c"># use a different config</span></code></pre>
+
+  <h3>Red teaming</h3>
+  <p>Promptfoo can also attack your app to find weaknesses. Start with <code>promptfoo redteam init</code>, the last option in Figure 1.</p>
+
+  <h3>Other resources</h3>
+  <ul>
+    <li><a href="https://promptfoo.dev/docs/intro" target="_blank" rel="noopener">Promptfoo documentation</a></li>
+    <li><a href="https://promptfoo.dev/docs/configuration/guide" target="_blank" rel="noopener">Configuration guide</a></li>
+    <li><a href="https://promptfoo.dev/docs/providers/ollama" target="_blank" rel="noopener">Ollama provider docs</a></li>
+    <li><a href="https://promptfoo.dev/docs/configuration/expected-outputs" target="_blank" rel="noopener">Assertions &amp; metrics</a></li>
+    <li><a href="https://github.com/promptfoo/promptfoo/tree/main/examples" target="_blank" rel="noopener">Example configs on GitHub</a></li>
+  </ul>
+</section>
+
+<!-- ========== TROUBLESHOOTING ========== -->
+<section id="trouble">
+  <h2><span class="num">12</span>Troubleshooting</h2>
+  <table>
+    <tr><th>Symptom</th><th>Likely cause and fix</th></tr>
+    <tr><td><code>ECONNREFUSED 127.0.0.1:11434</code></td><td>Ollama isn't running. Start the app or run <code>ollama serve</code>. If it's on another host or port, set <code>base_url</code> in the provider config.</td></tr>
+    <tr><td><code>model "…" not found</code></td><td>Pull it first: <code>ollama pull llama3.1:8b</code>. The name in the config must match <code>ollama list</code> exactly.</td></tr>
+    <tr><td>Eval is very slow or times out</td><td>Local CPU inference is slow. Use a smaller model (e.g. <code>llama3.2:3b</code>), lower concurrency with <code>-j 1</code>, or reduce the number of tests.</td></tr>
+    <tr><td>Results look stale after editing the config</td><td>You're hitting the cache. Run <code>promptfoo eval --no-cache</code>.</td></tr>
+    <tr><td>Browser doesn't open on <code>view</code></td><td>Open <code>http://localhost:15500</code> manually. If the port is busy, run <code>promptfoo view -p 3000</code>.</td></tr>
+    <tr><td>Judge (<code>llm-rubric</code>) wants an OpenAI key</td><td>You didn't set <code>provider:</code> on the assertion. Set it per-assertion (as in this config) or under <code>defaultTest.options.provider</code>.</td></tr>
+    <tr><td>Odd text such as <code>}s</code> in outputs</td><td>Model quirk, not a Promptfoo bug. Tighten the prompt or add a <code>not-contains</code>/<code>regex</code> assertion.</td></tr>
+  </table>
+</section>
+
+<!-- ========== STRUCTURE ========== -->
+<section id="structure">
+  <h2><span class="num">13</span>Project structure</h2>
+<pre class="tree"><code>promptf00/
+├── promptfooconfig.yaml        <span class="c"># the eval definition (kept at root so `promptfoo eval` finds it)</span>
+├── README.md                   <span class="c"># project overview and quick start</span>
+└── docs/
+    ├── index.html              <span class="c"># this guide</span>
+    └── images/
+        ├── 01-promptfoo-init.png     <span class="c"># promptfoo init wizard</span>
+        ├── 02-promptfoo-eval.png     <span class="c"># eval running</span>
+        ├── 03-promptfoo-view.png     <span class="c"># viewer server started</span>
+        ├── 04-results-table.png      <span class="c"># results matrix</span>
+        └── 05-results-charts.png     <span class="c"># summary charts</span></code></pre>
+  <p>The config stays in the project root because Promptfoo looks for <code>promptfooconfig.yaml</code> in the current directory by default. Evals themselves are stored outside the project in your user profile (<code>~/.promptfoo</code>).</p>
+</section>
+
+<!-- ========== CHEAT ========== -->
+<section id="cheat">
+  <h2><span class="num">14</span>Cheat sheet</h2>
+<pre><code>ollama pull llama3.1:8b        <span class="c"># get a model</span>
+promptfoo init                 <span class="c"># scaffold config</span>
+promptfoo eval                 <span class="c"># run the eval</span>
+promptfoo view                 <span class="c"># open results at localhost:15500</span>
+promptfoo eval --no-cache      <span class="c"># fresh run</span>
+promptfoo eval -j 1            <span class="c"># gentle on local hardware</span>
+promptfoo eval -o out.json     <span class="c"># export results</span></code></pre>
+</section>
+
+</main>
+</div>
+
+<div id="lb"><img alt=""></div>
+
+<script>
+  // copy buttons
+  document.querySelectorAll('pre').forEach(pre=>{
+    const b=document.createElement('button');
+    b.className='copy';b.textContent='Copy';
+    b.onclick=()=>{navigator.clipboard.writeText(pre.innerText.replace(/\nCopy$/,'').trim());
+      b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)};
+    pre.appendChild(b);
+  });
+  // lightbox
+  const lb=document.getElementById('lb'),li=lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(i=>i.onclick=()=>{li.src=i.src;li.alt=i.alt;lb.classList.add('on')});
+  lb.onclick=()=>lb.classList.remove('on');
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+</script>
+</body>
+</html>
